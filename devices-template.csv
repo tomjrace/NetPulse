@@ -1,0 +1,7 @@
+name,host,type,port,group,expect,match,timeoutMs,latencyWarnMs,ignoreCert,paused,notes
+Core Switch,10.0.0.2,ping,,Network,,,,50,,,Rack A
+Firewall,10.0.0.1,ping,,Network,,,,,,,
+File Server SMB,fs01.corp.local,tcp,445,Servers,,,,,,,
+Remote Desktop GW,rdgw.corp.local,tcp,3389,Servers,,,3000,,,,
+Intranet,https://intranet.corp.local,http,,Web,200,Welcome,5000,800,true,,Self-signed cert
+Company DNS,corp.local,dns,,Infrastructure,,10.0.0.10,,,,,Should resolve to DC01

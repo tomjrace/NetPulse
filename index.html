@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetPulse</title>
+<link rel="icon" id="favicon" href="data:,">
+<style>
+:root{
+  --bg:#060a14; --bg2:#0a1022; --panel:rgba(16,24,46,.72); --panel-solid:#0f172d; --line:rgba(120,150,220,.14); --line2:rgba(120,150,220,.24);
+  --text:#e8eefc; --muted:#8a96b3; --dim:#5b6786;
+  --up:#2ee6a6; --down:#ff4d6d; --warn:#ffb547; --paused:#7c88a8; --unknown:#a28bff; --accent:#6ea8ff;
+  --radius:16px; --mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,"SF Mono",Menlo,monospace;
+  --sans:"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+body{background:
+  radial-gradient(1100px 600px at 8% -10%,rgba(46,230,166,.10),transparent 60%),
+  radial-gradient(900px 600px at 100% 0%,rgba(110,168,255,.12),transparent 60%),
+  radial-gradient(800px 500px at 50% 110%,rgba(162,139,255,.08),transparent 60%),var(--bg);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(120,150,220,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,220,.045) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 80%)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.mono{font-family:var(--mono)}
+.wrap{position:relative;z-index:1;max-width:1640px;margin:0 auto;padding:18px 26px 60px}
+
+/* ---------- header */
+header{display:flex;align-items:center;gap:18px;padding:6px 0 18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(46,230,166,.18),rgba(110,168,255,.12));border:1px solid rgba(46,230,166,.35);box-shadow:0 0 24px rgba(46,230,166,.18) inset,0 0 18px rgba(46,230,166,.12)}
+.logo path{stroke:var(--up);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;animation:draw 2.6s ease-in-out infinite}
+@keyframes draw{0%{stroke-dashoffset:60}45%,70%{stroke-dashoffset:0}100%{stroke-dashoffset:-60}}
+.brand h1{margin:0;font-size:21px;letter-spacing:.3px;font-weight:700}
+.brand h1 span{color:var(--up)}
+.brand .site{font-size:12px;color:var(--muted);letter-spacing:.4px}
+.sweep{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);backdrop-filter:blur(10px);font-size:12px;color:var(--muted)}
+.sweep svg{width:28px;height:28px;transform:rotate(-90deg)}
+.sweep .ring-bg{stroke:rgba(255,255,255,.08)} .sweep .ring-fg{stroke:var(--accent);transition:stroke-dashoffset 1s linear}
+.sweep b{color:var(--text);font-weight:600;font-family:var(--mono)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.03);cursor:pointer;transition:.15s;white-space:nowrap;font-weight:500}
+.btn:hover{background:rgba(255,255,255,.07);border-color:rgba(160,185,240,.4)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.primary{background:linear-gradient(135deg,#2ee6a6,#22c3d6);color:#03140f;border:0;font-weight:650;box-shadow:0 6px 22px rgba(46,230,166,.25)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:#ffd0d8;border-color:rgba(255,77,109,.4);background:rgba(255,77,109,.08)}
+.btn.icon{width:36px;padding:0;justify-content:center}
+.btn.on{border-color:rgba(110,168,255,.6);background:rgba(110,168,255,.14)}
+.btn .badge{background:var(--down);color:#fff;border-radius:999px;font-size:10px;padding:1px 6px;font-weight:700}
+.btn:disabled{opacity:.5;cursor:default}
+.hdr-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- banners */
+.banner{display:flex;gap:12px;align-items:center;padding:11px 16px;border-radius:12px;margin-bottom:14px;border:1px solid;font-size:13px}
+.banner.demo{border-color:rgba(162,139,255,.35);background:rgba(162,139,255,.08);color:#d9ceff}
+.banner.stall{border-color:rgba(255,181,71,.4);background:rgba(255,181,71,.08);color:#ffe2b5}
+.banner.alerterr{border-color:rgba(255,77,109,.35);background:rgba(255,77,109,.07);color:#ffc9d3}
+.incident{border:1px solid rgba(255,77,109,.45);background:linear-gradient(90deg,rgba(255,77,109,.16),rgba(255,77,109,.04));border-radius:14px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 0 40px rgba(255,77,109,.12)}
+.incident .siren{width:12px;height:12px;border-radius:50%;background:var(--down);box-shadow:0 0 0 0 rgba(255,77,109,.7);animation:siren 1.4s infinite}
+@keyframes siren{0%{box-shadow:0 0 0 0 rgba(255,77,109,.7)}70%{box-shadow:0 0 0 14px rgba(255,77,109,0)}100%{box-shadow:0 0 0 0 rgba(255,77,109,0)}}
+.incident b{font-size:13px;letter-spacing:1.5px;color:#ffb3c1}
+.chip-down{padding:4px 10px;border-radius:999px;background:rgba(255,77,109,.14);border:1px solid rgba(255,77,109,.3);font-size:12px;cursor:pointer}
+.chip-down small{color:#ff9fb1;font-family:var(--mono);margin-left:4px}
+
+/* ---------- hero */
+.hero{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;margin-bottom:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.health{display:flex;align-items:center;gap:22px;padding:20px 22px;position:relative;overflow:hidden}
+.health svg.ring{width:150px;height:150px;flex:none;filter:drop-shadow(0 0 14px rgba(46,230,166,.15))}
+.health .pct{font-size:34px;font-weight:700;font-family:var(--mono);letter-spacing:-1px}
+.health .lbl{font-size:11px;letter-spacing:2.5px;color:var(--muted);font-weight:600}
+.health .verdict{font-size:13px;font-weight:700;letter-spacing:2px;margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px}
+.health .meta{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.7}
+.health .meta b{color:var(--text);font-family:var(--mono);font-weight:500}
+.right-hero{display:grid;grid-template-rows:auto 1fr;gap:16px;min-width:0}
+.ecg{height:70px;position:relative;overflow:hidden}
+.ecg svg{position:absolute;left:0;top:0;height:100%;width:200%;animation:ecg 6s linear infinite}
+.ecg.fast svg{animation-duration:2.6s}
+.ecg path{fill:none;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 6px currentColor)}
+.ecg:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--panel-solid) 0%,transparent 12%,transparent 85%,var(--panel-solid) 100%);border-radius:var(--radius)}
+@keyframes ecg{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ecg .ecg-label{position:absolute;left:18px;top:10px;z-index:2;font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.stat{padding:14px 16px;cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+.stat:hover{border-color:var(--line2);transform:translateY(-1px)}
+.stat.sel{border-color:rgba(110,168,255,.6);box-shadow:0 0 0 1px rgba(110,168,255,.35) inset}
+.stat .k{font-size:11px;letter-spacing:1.6px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:7px}
+.stat .v{font-size:30px;font-weight:700;font-family:var(--mono);margin-top:6px;letter-spacing:-1px}
+.stat .v small{font-size:13px;color:var(--muted);font-weight:500;margin-left:3px}
+.stat:before{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--c,transparent);opacity:.09;filter:blur(4px)}
+.pip{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+
+/* ---------- toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(0,0,0,.22)}
+.search input{flex:1;background:none;border:0;outline:0;min-width:0}
+.search svg{width:16px;height:16px;color:var(--muted)}
+.kbd{font-family:var(--mono);font-size:11px;padding:1px 6px;border:1px solid var(--line2);border-radius:5px;color:var(--muted)}
+select.inp,.inp{height:38px;border-radius:10px;border:1px solid var(--line2);background:rgba(0,0,0,.22);padding:0 10px;outline:0}
+select.inp option{background:#0f172d}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;height:38px}
+.seg button{background:none;border:0;padding:0 11px;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:6px}
+.seg button.on{background:rgba(110,168,255,.16);color:var(--text)}
+.seg svg{width:16px;height:16px}
+
+/* ---------- bulk bar */
+.bulk{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);transition:.25s;z-index:30;display:flex;gap:8px;align-items:center;padding:10px 12px 10px 18px;border-radius:14px;background:#111a33;border:1px solid var(--line2);box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.bulk{opacity:0;pointer-events:none}
+.bulk.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+.bulk .n{font-weight:600;margin-right:8px}
+
+/* ---------- groups + cards */
+.group{margin-bottom:22px}
+.group-h{display:flex;align-items:center;gap:10px;margin:0 2px 10px;cursor:pointer;user-select:none}
+.group-h h3{margin:0;font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:#c6d0ea;font-weight:650}
+.group-h .cnt{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.group-h .bar{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.group-h .mini{display:flex;gap:4px}
+.group-h .mini i{display:block;width:6px;height:14px;border-radius:2px;background:var(--c)}
+.group-h .chev{transition:.2s;color:var(--muted)} .group.collapsed .chev{transform:rotate(-90deg)} .group.collapsed .grid,.group.collapsed .tbl-wrap{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:12px}
+.card{--c:var(--paused);position:relative;padding:14px 15px 12px;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;overflow:hidden}
+.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--c) 20%,transparent)}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);box-shadow:0 0 14px var(--c)}
+.s-up{--c:var(--up)} .s-down{--c:var(--down)} .s-warn{--c:var(--warn)} .s-paused{--c:var(--paused)} .s-unknown{--c:var(--unknown)}
+.card.s-down{background:linear-gradient(160deg,rgba(255,77,109,.12),var(--panel) 55%);border-color:rgba(255,77,109,.32)}
+.card.s-paused{opacity:.62}
+.card.sel{box-shadow:0 0 0 2px var(--accent)}
+.ctop{display:flex;align-items:flex-start;gap:10px}
+.dot{position:relative;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;margin-top:5px;box-shadow:0 0 10px var(--c)}
+.s-down .dot:after,.s-warn .dot:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--c);animation:ping 1.6s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.8);opacity:0}}
+.ctitle{flex:1;min-width:0}
+.cname{font-weight:650;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctarget{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.type{font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:3px 7px;border-radius:6px;border:1px solid var(--line2);color:#b9c5e4;text-transform:uppercase;flex:none}
+.cmid{display:flex;align-items:flex-end;gap:12px;margin:12px 0 8px}
+.lat{min-width:78px}
+.lat b{font-family:var(--mono);font-size:26px;font-weight:650;letter-spacing:-1px;color:var(--c)}
+.lat small{color:var(--muted);margin-left:3px;font-size:12px}
+.lat .word{font-size:15px;font-weight:700;letter-spacing:1.5px;color:var(--c)}
+.spark{flex:1;height:38px;min-width:0}
+.cmsg{font-size:12px;color:#ffc2cd;background:rgba(255,77,109,.08);border-radius:8px;padding:6px 8px;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-warn .cmsg{color:#ffe0b0;background:rgba(255,181,71,.08)}
+.cfoot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+.cact{position:absolute;right:10px;bottom:8px;display:flex;gap:4px;opacity:0;transform:translateY(4px);transition:.15s;background:var(--panel-solid);padding:3px;border-radius:9px;border:1px solid var(--line2)}
+.card:hover .cact{opacity:1;transform:none}
+.ib{width:28px;height:28px;border-radius:7px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.ib:hover{background:rgba(255,255,255,.08);color:var(--text)} .ib.del:hover{color:var(--down)}
+.ib svg{width:15px;height:15px}
+.selbox{position:absolute;top:10px;right:10px;width:18px;height:18px;accent-color:var(--accent);display:none}
+.selmode .selbox{display:block} .selmode .card .type{margin-right:24px}
+
+/* ---------- table */
+.tbl-wrap{overflow:auto;border-radius:var(--radius)}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{position:sticky;top:0;text-align:left;font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);font-weight:600;padding:11px 12px;border-bottom:1px solid var(--line2);background:var(--panel-solid);cursor:pointer;white-space:nowrap}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr{cursor:pointer} .tbl tbody tr:hover td{background:rgba(255,255,255,.025)}
+.tbl .st{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:11px;letter-spacing:1.2px;color:var(--c)}
+.tbl .st .dot{margin:0}
+.ubar{width:90px;height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px}
+.ubar i{display:block;height:100%;background:var(--c)}
+.tbl input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.tbl .spark{height:24px;width:120px;display:block}
+.tbl td .ib{display:inline-grid}
+
+/* ---------- empty */
+.empty{padding:70px 20px;text-align:center}
+.empty .orb{width:120px;height:120px;margin:0 auto 20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(46,230,166,.5),rgba(110,168,255,.15) 60%,transparent 70%);display:grid;place-items:center;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.empty h2{margin:0 0 8px;font-size:22px} .empty p{color:var(--muted);margin:0 auto 22px;max-width:520px;line-height:1.6}
+
+/* ---------- modal + drawer */
+.scrim{position:fixed;inset:0;background:rgba(3,6,14,.62);backdrop-filter:blur(4px);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+.scrim.show{display:flex;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.modal{width:min(720px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#0d1530;border:1px solid var(--line2);border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.6);animation:pop .18s ease-out}
+.modal.wide{width:min(1000px,100%)}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}}
+.mh{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0d1530;z-index:2}
+.mh h2{margin:0;font-size:17px;flex:1}
+.mb{padding:20px 22px}
+.mf{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#0d1530}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.form .full{grid-column:1/-1}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.fld input[type=text],.fld input[type=number],.fld input[type=password],.fld input[type=email],.fld select,.fld textarea{width:100%;height:38px;border-radius:10px;border:1px solid var(--line2);background:rgba(0,0,0,.25);padding:0 12px;outline:0;transition:.15s}
+.fld textarea{height:auto;padding:10px 12px;resize:vertical;min-height:70px}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:rgba(110,168,255,.7);box-shadow:0 0 0 3px rgba(110,168,255,.15)}
+.fld .hint{font-size:11.5px;color:var(--dim);margin-top:5px;line-height:1.5}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.types button{border:1px solid var(--line2);background:rgba(255,255,255,.02);border-radius:12px;padding:12px 10px;cursor:pointer;text-align:left;transition:.15s}
+.types button svg{width:20px;height:20px;color:var(--muted)}
+.types button b{display:block;margin-top:6px;font-size:13px} .types button span{font-size:11px;color:var(--muted)}
+.types button.on{border-color:var(--up);background:rgba(46,230,166,.08);box-shadow:0 0 0 1px rgba(46,230,166,.3) inset}
+.types button.on svg{color:var(--up)}
+.toggle,.fld label.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;user-select:none;color:var(--text);margin:0}
+.toggle input{display:none}
+.toggle i{width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;transition:.2s;flex:none}
+.toggle i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cfd8ee;transition:.2s}
+.toggle input:checked+i{background:var(--up)} .toggle input:checked+i:after{left:19px;background:#04140f}
+details.adv{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details.adv summary{cursor:pointer;padding:12px 0;color:var(--muted);font-size:13px}
+details.adv[open]{padding-bottom:14px}
+.tabs{display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--line);overflow:auto}
+.tabs button{background:none;border:0;padding:12px 14px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--text);border-bottom-color:var(--up)}
+.tabpane{display:none} .tabpane.on{display:block}
+.drop{border:2px dashed var(--line2);border-radius:14px;padding:34px;text-align:center;transition:.15s;cursor:pointer}
+.drop.over{border-color:var(--up);background:rgba(46,230,166,.06)}
+.drop svg{width:34px;height:34px;color:var(--up)}
+.drop p{color:var(--muted);margin:8px 0 0}
+.preview{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+.preview table{width:100%;border-collapse:collapse;font-size:12px}
+.preview th,.preview td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.preview th{position:sticky;top:0;background:#111a36;color:var(--muted);font-weight:600}
+.ok{color:var(--up)} .bad{color:var(--down)} .meh{color:var(--warn)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.ok{background:rgba(46,230,166,.12)} .pill.bad{background:rgba(255,77,109,.12)} .pill.meh{background:rgba(255,181,71,.12)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:#0b1328;border-left:1px solid var(--line2);z-index:45;transform:translateX(105%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-30px 0 80px rgba(0,0,0,.45)}
+.drawer.show{transform:none}
+.drawer .mh{background:#0b1328}
+.tl{overflow:auto;padding:10px 22px 30px;flex:1}
+.ev{display:grid;grid-template-columns:16px 1fr;gap:12px;padding:10px 0;position:relative}
+.ev:before{content:"";position:absolute;left:7px;top:26px;bottom:-10px;width:2px;background:var(--line)}
+.ev:last-child:before{display:none}
+.ev .dot{margin:4px 0 0 2px}
+.ev .t{font-size:13px} .ev .t b{font-weight:650}
+.ev .m{font-size:12px;color:var(--muted);margin-top:3px}
+.ev .when{font-size:11px;color:var(--dim);font-family:var(--mono);margin-top:3px}
+.arrow{color:var(--dim);margin:0 4px}
+.tag{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--c)}
+.day{font-size:11px;letter-spacing:1.6px;color:var(--muted);margin:14px 0 4px;font-weight:600}
+.dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.dstats div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.dstats small{display:block;font-size:10.5px;letter-spacing:1.3px;color:var(--muted)}
+.dstats b{font-family:var(--mono);font-size:18px}
+.bigspark{height:150px;width:100%;display:block;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.15)}
+
+/* ---------- toasts */
+.toasts{position:fixed;right:22px;bottom:22px;z-index:60;display:flex;flex-direction:column;gap:8px}
+.toast{min-width:260px;max-width:420px;padding:12px 16px;border-radius:12px;background:#121c3a;border:1px solid var(--line2);box-shadow:0 14px 40px rgba(0,0,0,.5);font-size:13px;animation:pop .2s;display:flex;gap:10px;align-items:flex-start}
+.toast.ok{border-color:rgba(46,230,166,.45)} .toast.err{border-color:rgba(255,77,109,.5)}
+.toast i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:var(--accent)}
+.toast.ok i{background:var(--up)} .toast.err i{background:var(--down)}
+
+footer{color:var(--dim);font-size:12px;text-align:center;margin-top:40px}
+
+/* ---------- wall (NOC) mode */
+body.wall header .hdr-actions .btn:not(.keep),body.wall .toolbar,body.wall footer,body.wall .cact{display:none!important}
+body.wall .wrap{max-width:none;padding:14px 22px}
+body.wall .grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+@media (max-width:1150px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.bulk{flex-wrap:wrap;width:calc(100% - 24px);justify-content:center;bottom:12px}.bulk .n{width:100%;text-align:center}.wrap{padding:12px}.stats{grid-template-columns:repeat(2,1fr)}.form{grid-template-columns:1fr}.types{grid-template-columns:repeat(2,1fr)}.health{flex-direction:column;align-items:flex-start}.dstats{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></g></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M4 6h3M4 12h3M4 18h3M10 6l2 2 4-4M10 12h10M10 18h10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="t-ping" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></g></symbol>
+    <symbol id="t-tcp" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></g></symbol>
+    <symbol id="t-http" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></g></symbol>
+    <symbol id="t-dns" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h8"/><path d="m17 4 3 2-3 2M15 16l3 2-3 2"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M2 14h5l2.5-6 4 12 3-9 2 3H24"/></svg></div>
+      <div><h1>Net<span>Pulse</span></h1><div class="site" id="siteName">Network monitor</div></div>
+    </div>
+    <div class="sweep" title="Time until the next scheduled sweep">
+      <svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15" fill="none" stroke-width="3.5"/><circle class="ring-fg" id="sweepRing" cx="18" cy="18" r="15" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="0"/></svg>
+      <div>Last sweep <b id="lastSweep">--</b><br>Next in <b id="nextSweep">--</b></div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn icon" id="btnNotify" title="Desktop notifications when something goes down"><svg><use href="#i-bell"/></svg></button>
+      <button class="btn icon" id="btnSound" title="Play a sound when something goes down"><svg><use href="#i-sound"/></svg></button>
+      <button class="btn icon keep" id="btnWall" title="Wall / NOC mode (W)"><svg><use href="#i-tv"/></svg></button>
+      <button class="btn" id="btnTimeline" title="Event timeline (T)"><svg><use href="#i-clock"/></svg>Timeline <span class="badge" id="evBadge" hidden></span></button>
+      <button class="btn" id="btnRun" title="Run a sweep now (R)"><svg><use href="#i-play"/></svg>Run now</button>
+      <button class="btn" id="btnSettings"><svg><use href="#i-gear"/></svg>Settings</button>
+      <button class="btn" id="btnImport"><svg><use href="#i-upload"/></svg>Import CSV</button>
+      <button class="btn primary" id="btnAdd" title="Add device (N)"><svg><use href="#i-plus"/></svg>Add device</button>
+    </div>
+  </header>
+
+  <div id="banners"></div>
+  <div id="incident"></div>
+
+  <section class="hero">
+    <div class="panel health" id="health"></div>
+    <div class="right-hero">
+      <div class="panel ecg" id="ecg"><div class="ecg-label">LIVE</div>
+        <svg viewBox="0 0 1200 70" preserveAspectRatio="none"><path id="ecgPath" d=""/></svg>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <label class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="Search name, host, group, notes…" autocomplete="off"><span class="kbd">/</span></label>
+    <select class="inp" id="fGroup" title="Group"></select>
+    <select class="inp" id="fSort" title="Sort">
+      <option value="status">Sort: worst first</option><option value="name">Sort: name</option><option value="latency">Sort: latency</option><option value="uptime">Sort: uptime</option><option value="recent">Sort: recently changed</option>
+    </select>
+    <select class="inp" id="fGroupBy" title="Group by"><option value="group">Group by: group</option><option value="type">Group by: check type</option><option value="none">No grouping</option></select>
+    <div class="seg" id="viewSeg"><button data-v="grid" title="Cards"><svg><use href="#i-grid"/></svg></button><button data-v="table" title="Table"><svg><use href="#i-list"/></svg></button></div>
+    <button class="btn" id="btnSelect" title="Select several devices"><svg><use href="#i-select"/></svg>Select</button>
+  </div>
+
+  <main id="list"></main>
+  <footer id="foot"></footer>
+</div>
+
+<div class="bulk" id="bulk">
+  <span class="n" id="bulkN">0 selected</span>
+  <button class="btn" data-bulk="all">Select all shown</button>
+  <button class="btn" data-bulk="pause"><svg><use href="#i-pause"/></svg>Pause</button>
+  <button class="btn" data-bulk="resume"><svg><use href="#i-play"/></svg>Resume</button>
+  <button class="btn" data-bulk="group">Set group…</button>
+  <button class="btn danger" data-bulk="delete"><svg><use href="#i-trash"/></svg>Delete</button>
+  <button class="btn icon" data-bulk="close" title="Done"><svg><use href="#i-x"/></svg></button>
+</div>
+
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<aside class="drawer" id="drawer">
+  <div class="mh"><h2>Timeline</h2><select class="inp" id="evFilter"><option value="all">All changes</option><option value="down">Outages only</option></select><button class="ib" id="closeDrawer"><svg><use href="#i-x"/></svg></button></div>
+  <div class="tl" id="timeline"></div>
+</aside>
+<div class="toasts" id="toasts"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ORDER = {down:0, warn:1, unknown:2, up:3, paused:4};
+const LABEL = {down:'DOWN', warn:'WARN', unknown:'PENDING', up:'UP', paused:'PAUSED'};
+const TYPES = {
+  ping:{label:'Ping', desc:'ICMP echo', host:'Hostname or IP', ph:'10.0.0.1 or switch01'},
+  tcp:{label:'TCP port', desc:'Port is open', host:'Hostname or IP', ph:'fileserver01'},
+  http:{label:'HTTP(S)', desc:'Web page / API', host:'URL', ph:'https://intranet.local/health'},
+  dns:{label:'DNS', desc:'Name resolves', host:'Name to resolve', ph:'corp.local'}
+};
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('np.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem('np.' + k, JSON.stringify(v)); } catch {} }
+};
+
+const S = {
+  data: null, demo: false, skew: 0, events: [], prev: null,
+  q: '', status: 'all', group: 'all',
+  view: store.get('view', 'grid'), sort: store.get('sort', 'status'), groupBy: store.get('groupBy', 'group'),
+  collapsed: new Set(store.get('collapsed', [])),
+  selMode: false, sel: new Set(), notify: store.get('notify', false), sound: store.get('sound', false)
+};
+const now = () => Date.now() + S.skew;
+
+/* ------------------------------------------------------------ time helpers */
+function dur(ms){
+  ms = Math.max(0, ms); const s = Math.floor(ms/1000);
+  if (s < 60) return s + 's';
+  const m = Math.floor(s/60); if (m < 60) return m + 'm';
+  const h = Math.floor(m/60); if (h < 48) return h + 'h ' + (m%60) + 'm';
+  const d = Math.floor(h/24); return d + 'd ' + (h%24) + 'h';
+}
+const ago = t => t ? dur(now() - t) + ' ago' : 'never';
+const clock = t => new Date(t).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+const dayName = t => { const d = new Date(t), today = new Date(); const y = new Date(); y.setDate(today.getDate()-1);
+  if (d.toDateString() === today.toDateString()) return 'TODAY'; if (d.toDateString() === y.toDateString()) return 'YESTERDAY';
+  return d.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'}).toUpperCase(); };
+
+/* ------------------------------------------------------------ API (live or demo) */
+async function api(method, path, body){
+  if (S.demo) return Demo.handle(method, path, body);
+  const r = await fetch(path, {method, headers: {'Content-Type':'application/json','X-NetPulse':'1'}, body: body ? JSON.stringify(body) : undefined, cache:'no-store'});
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
+  return j;
+}
+
+async function refresh(){
+  try {
+    const d = await api('GET', '/api/status');
+    S.skew = d.now - Date.now();
+    detectChanges(d);
+    S.data = d;
+  } catch (e) {
+    if (!S.data && !S.demo) { S.demo = true; Demo.init(); return refresh(); }
+    toast('Lost contact with NetPulse server: ' + e.message, 'err');
+  }
+  render();
+}
+async function loadEvents(){
+  try { const j = await api('GET', '/api/events?limit=400'); S.events = j.events || []; } catch {}
+  renderTimeline(); renderBadge();
+}
+
+/* ------------------------------------------------------------ derived data */
+function devs(){
+  const d = S.data; if (!d) return [];
+  const st = (d.state && d.state.devices) || {};
+  return (d.devices || []).map(x => {
+    const s = st[x.id] || {};
+    const status = x.paused ? 'paused' : (s.status && s.status !== 'paused' ? s.status : 'unknown');
+    const h = Array.isArray(s.h) ? s.h : [];
+    const ok = h.filter(v => v >= 0).length;
+    return {...x, st: s, status, h, uptime: h.length ? ok / h.length * 100 : null,
+      latency: (s.latency ?? -1), since: s.since || x.created};
+  });
+}
+function counts(list){
+  const c = {total:list.length, up:0, down:0, warn:0, paused:0, unknown:0};
+  list.forEach(d => c[d.status]++); return c;
+}
+function target(d){ return d.type === 'tcp' || (d.port && d.type !== 'http') ? `${d.host}:${d.port}` : d.host; }
+
+/* ------------------------------------------------------------ change detection: notify + sound */
+function detectChanges(next){
+  const map = {};
+  const st = (next.state && next.state.devices) || {};
+  (next.devices || []).forEach(d => map[d.id] = d.paused ? 'paused' : ((st[d.id] || {}).status || 'unknown'));
+  if (S.prev) {
+    const newlyDown = (next.devices || []).filter(d => map[d.id] === 'down' && S.prev[d.id] && S.prev[d.id] !== 'down');
+    const recovered = (next.devices || []).filter(d => S.prev[d.id] === 'down' && (map[d.id] === 'up' || map[d.id] === 'warn'));
+    if (newlyDown.length) {
+      toast(`${newlyDown.map(d => d.name).join(', ')} went DOWN`, 'err');
+      if (S.sound) beep(true);
+      if (S.notify && 'Notification' in window && Notification.permission === 'granted')
+        new Notification('NetPulse: ' + newlyDown.length + ' down', {body: newlyDown.map(d => d.name + ' (' + d.host + ')').join('\n')});
+      loadEvents();
+    }
+    if (recovered.length) { toast(`${recovered.map(d => d.name).join(', ')} recovered`, 'ok'); if (S.sound) beep(false); loadEvents(); }
+  }
+  S.prev = map;
+}
+let actx;
+function beep(bad){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = bad ? [880, 660, 880, 660] : [523, 784];
+    notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      const t = actx.currentTime + i * .16; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .15);
+      o.start(t); o.stop(t + .16); });
+  } catch {}
+}
+
+/* ------------------------------------------------------------ sparkline */
+function spark(h, status, w = 200, ht = 38, big = false){
+  const pts = h.slice(-(big ? 240 : 60));
+  if (!pts.length) return `<svg class="${big ? 'bigspark' : 'spark'}" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none"><line x1="0" y1="${ht-2}" x2="${w}" y2="${ht-2}" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 4"/></svg>`;
+  const good = pts.filter(v => v >= 0);
+  const max = Math.max(10, ...good) * 1.15;
+  const n = pts.length, step = n > 1 ? w / (n - 1) : w;
+  const color = `var(--${status === 'unknown' ? 'unknown' : status})`;
+  let line = '', fails = '', started = false, pad = big ? 10 : 3;
+  pts.forEach((v, i) => {
+    const x = (n === 1 ? w : i * step).toFixed(1);
+    if (v < 0) { fails += `<rect x="${Math.max(0, x - step/2).toFixed(1)}" y="0" width="${Math.max(1.5, step).toFixed(1)}" height="${ht}" fill="var(--down)" opacity=".28"/>`; started = false; return; }
+    const y = (ht - pad - (v / max) * (ht - pad * 2)).toFixed(1);
+    line += (started ? 'L' : 'M') + x + ' ' + y + ' ';
+    started = true;
+  });
+  const axis = big ? [0.25, .5, .75].map(f => `<line x1="0" x2="${w}" y1="${(ht*f).toFixed(0)}" y2="${(ht*f).toFixed(0)}" stroke="rgba(255,255,255,.05)"/>`).join('') +
+    `<text x="6" y="14" fill="#8a96b3" font-size="11" font-family="Consolas,monospace">${Math.round(max/1.15)} ms</text>` : '';
+  return `<svg class="${big ? 'bigspark' : 'spark'}" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none">
+    ${axis}${fails}
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="${big ? 2 : 1.6}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+
+/* ------------------------------------------------------------ render */
+function render(){
+  if (!S.data) return;
+  const d = S.data, cfg = d.config || {}, all = devs(), c = counts(all);
+  $('#siteName').textContent = (cfg.siteName && cfg.siteName !== 'NetPulse' ? cfg.siteName + ' · ' : '') + (d.host ? 'running on ' + d.host : 'network monitor');
+  renderBanners(d, all);
+  renderIncident(all);
+  renderHealth(d, all, c);
+  renderStats(all, c);
+  renderECG(c);
+  renderGroupSelect(all);
+  renderList(all);
+  renderFavicon(c);
+  renderSweep();
+  $('#foot').innerHTML = `NetPulse v${esc(d.version || '1.0')} · ${c.total} devices · checks every ${cfg.intervalMinutes || 1} min · ` +
+    `<span class="kbd">N</span> add <span class="kbd">/</span> search <span class="kbd">R</span> run <span class="kbd">T</span> timeline <span class="kbd">W</span> wall mode`;
+  $('#btnSelect').classList.toggle('on', S.selMode);
+  $('#btnNotify').classList.toggle('on', S.notify); $('#btnSound').classList.toggle('on', S.sound);
+}
+
+function renderBanners(d, all){
+  let h = '';
+  if (S.demo) h += `<div class="banner demo"><b>Demo mode</b> This page could not reach a NetPulse server, so it is showing sample data. Changes are not saved. Run <span class="mono">Install.ps1</span> on Windows to go live.</div>`;
+  const st = d.state || {}, intMs = ((d.config || {}).intervalMinutes || 1) * 60000;
+  if (!S.demo && all.some(x => !x.paused)) {
+    if (!st.lastRun) h += `<div class="banner stall"><b>Waiting for the first sweep.</b> The monitor task runs every ${(d.config||{}).intervalMinutes||1} min. Click <b>Run now</b> to start immediately.</div>`;
+    else if (now() - st.lastRun > Math.max(3 * intMs, 180000)) h += `<div class="banner stall"><b>Monitor looks stalled.</b> Last sweep was ${ago(st.lastRun)}. Check the <span class="mono">NetPulse-Monitor</span> scheduled task and <span class="mono">data\\netpulse.log</span>.</div>`;
+  }
+  if (st.lastAlertError) h += `<div class="banner alerterr"><b>Alert delivery failed</b> ${ago(st.lastAlertError.ts)}: ${esc(st.lastAlertError.message)}</div>`;
+  $('#banners').innerHTML = h;
+}
+
+function renderIncident(all){
+  const down = all.filter(x => x.status === 'down').sort((a, b) => a.since - b.since);
+  if (!down.length) { $('#incident').innerHTML = ''; return; }
+  $('#incident').innerHTML = `<div class="incident"><span class="siren"></span><b>ACTIVE OUTAGE${down.length > 1 ? 'S' : ''}</b>` +
+    down.slice(0, 12).map(x => `<span class="chip-down" data-open="${esc(x.id)}">${esc(x.name)}<small>${dur(now() - x.since)}</small></span>`).join('') +
+    (down.length > 12 ? `<span class="chip-down">+${down.length - 12} more</span>` : '') + `</div>`;
+}
+
+function renderHealth(d, all, c){
+  const active = c.total - c.paused;
+  const healthy = c.up + c.warn;
+  const pct = active ? Math.round(healthy / active * 1000) / 10 : 100;
+  const verdict = !c.total ? ['NO DEVICES', 'var(--muted)'] : c.down ? ['CRITICAL', 'var(--down)'] : c.warn ? ['DEGRADED', 'var(--warn)'] : c.unknown && !c.up ? ['STARTING', 'var(--unknown)'] : ['ALL SYSTEMS GO', 'var(--up)'];
+  const R = 60, C = 2 * Math.PI * R;
+  let off = 0, arcs = '';
+  [['up', c.up], ['warn', c.warn], ['down', c.down], ['unknown', c.unknown], ['paused', c.paused]].forEach(([k, n]) => {
+    if (!n) return; const len = n / c.total * C, gap = c.total > 1 ? 3 : 0;
+    arcs += `<circle cx="75" cy="75" r="${R}" fill="none" stroke="var(--${k})" stroke-width="12" stroke-dasharray="${Math.max(0.1, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 75 75)" stroke-linecap="butt" style="transition:all .6s"/>`;
+    off += len;
+  });
+  const lat = all.filter(x => x.latency >= 0 && x.status !== 'paused');
+  const avg = lat.length ? Math.round(lat.reduce((a, b) => a + b.latency, 0) / lat.length) : null;
+  const st = d.state || {};
+  $('#health').innerHTML = `
+    <svg class="ring" viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="12"/>${arcs}
+      <circle cx="75" cy="75" r="44" fill="rgba(0,0,0,.18)"/>
+      <text x="75" y="72" text-anchor="middle" fill="#e8eefc" font-size="25" font-weight="700" font-family="Cascadia Mono,Consolas,monospace">${c.total ? pct : '–'}${c.total ? '<tspan font-size="13">%</tspan>' : ''}</text>
+      <text x="75" y="92" text-anchor="middle" fill="#8a96b3" font-size="9" letter-spacing="2" font-weight="600">REACHABLE</text></svg>
+    <div><div class="lbl">NETWORK HEALTH</div>
+      <div class="verdict" style="color:${verdict[1]};background:color-mix(in srgb,${verdict[1]} 14%,transparent);border:1px solid color-mix(in srgb,${verdict[1]} 40%,transparent)"><span class="pip" style="--c:${verdict[1]}"></span>${verdict[0]}</div>
+      <div class="meta">Average latency <b>${avg === null ? '–' : avg + ' ms'}</b><br>Sweep took <b>${st.lastDurationMs != null ? (st.lastDurationMs / 1000).toFixed(1) + ' s' : '–'}</b> for <b>${st.checked ?? 0}</b> checks<br>Fail threshold <b>${(d.config||{}).failThreshold || 2}×</b> · alerts <b>${alertChannels(d.config || {})}</b></div>
+    </div>`;
+}
+
+function alertChannels(c){
+  const ch = [(c.smtp || {}).enabled && 'email', (c.webhook || {}).enabled && 'webhook'].filter(Boolean);
+  return ch.length ? ch.join(' + ') : '<span style="color:var(--warn)">off</span>';
+}
+function renderStats(all, c){
+  const tiles = [['all', 'TOTAL', c.total, 'var(--accent)'], ['up', 'UP', c.up, 'var(--up)'], ['down', 'DOWN', c.down, 'var(--down)'],
+    ['warn', 'WARNING', c.warn, 'var(--warn)'], ['unknown', 'PENDING', c.unknown, 'var(--unknown)'], ['paused', 'PAUSED', c.paused, 'var(--paused)']];
+  $('#stats').innerHTML = tiles.map(([k, l, v, col]) =>
+    `<div class="panel stat ${S.status === k ? 'sel' : ''}" data-status="${k}" style="--c:${col}"><div class="k"><span class="pip"></span>${l}</div><div class="v" style="${k === 'down' && v ? 'color:var(--down)' : ''}">${v}</div></div>`).join('');
+}
+
+let ecgKey = '';
+function renderECG(c){
+  const key = c.down ? 'down' : c.warn ? 'warn' : c.total ? 'up' : 'none';
+  if (key === ecgKey) return; ecgKey = key;
+  const col = {down:'#ff4d6d', warn:'#ffb547', up:'#2ee6a6', none:'#5b6786'}[key];
+  let d = 'M0 40 ', x = 0;
+  while (x < 1200) {
+    if (key === 'none') { d += `L${x + 120} 40 `; x += 120; continue; }
+    if (key === 'down') {
+      const a = 8 + Math.random() * 22;
+      d += `L${x + 20} 40 L${x + 26} ${40 - a} L${x + 32} ${40 + a * .8} L${x + 38} ${40 - a * .4} L${x + 44} 40 L${x + 60} 40 `; x += 60;
+    } else {
+      d += `L${x + 60} 40 L${x + 70} 34 L${x + 80} 40 L${x + 92} 40 L${x + 98} 46 L${x + 106} 8 L${x + 114} 58 L${x + 121} 40 L${x + 140} 40 L${x + 155} 31 L${x + 172} 40 L${x + 200} 40 `; x += 200;
+    }
+  }
+  const p = $('#ecgPath'); p.setAttribute('d', d); p.style.stroke = col; p.style.color = col;
+  $('#ecg').classList.toggle('fast', key === 'down');
+}
+
+function renderGroupSelect(all){
+  const groups = [...new Set(all.map(x => x.group || ''))].sort();
+  const cur = S.group;
+  $('#fGroup').innerHTML = `<option value="all">All groups</option>` + groups.map(g => `<option value="${esc(g)}" ${g === cur ? 'selected' : ''}>${g ? esc(g) : '(no group)'}</option>`).join('');
+  $('#fSort').value = S.sort; $('#fGroupBy').value = S.groupBy;
+  $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+}
+
+function filtered(all){
+  const q = S.q.trim().toLowerCase();
+  let list = all.filter(x => (S.status === 'all' || x.status === S.status) && (S.group === 'all' || (x.group || '') === S.group) &&
+    (!q || [x.name, x.host, x.group, x.notes, x.type, x.st.message].join(' ').toLowerCase().includes(q)));
+  const by = {
+    status: (a, b) => ORDER[a.status] - ORDER[b.status] || a.name.localeCompare(b.name),
+    name: (a, b) => a.name.localeCompare(b.name),
+    latency: (a, b) => (b.latency < 0 ? -1 : b.latency) - (a.latency < 0 ? -1 : a.latency),
+    uptime: (a, b) => (a.uptime ?? 101) - (b.uptime ?? 101),
+    recent: (a, b) => (b.since || 0) - (a.since || 0)
+  }[S.sort];
+  return list.sort(by);
+}
+
+function renderList(all){
+  const el = $('#list');
+  document.body.classList.toggle('selmode', S.selMode);
+  if (!all.length) {
+    el.innerHTML = `<div class="panel empty"><div class="orb"><svg width="54" height="54" viewBox="0 0 26 26"><path d="M2 14h5l2.5-6 4 12 3-9 2 3H24" stroke="#e8fff6" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2>Nothing to watch yet</h2><p>Add your first device, or import a whole list from a CSV file. NetPulse checks everything every ${(S.data.config||{}).intervalMinutes||1} minute(s) and emails you when something drops.</p>
+      <button class="btn primary" data-act="add"><svg><use href="#i-plus"/></svg>Add a device</button> <button class="btn" data-act="import"><svg><use href="#i-upload"/></svg>Import CSV</button></div>`;
+    return;
+  }
+  const list = filtered(all);
+  if (!list.length) { el.innerHTML = `<div class="panel empty"><h2>No matches</h2><p>Nothing matches the current search or filters.</p><button class="btn" data-act="clear">Clear filters</button></div>`; return; }
+  const groups = new Map();
+  list.forEach(x => { const k = S.groupBy === 'none' ? '' : S.groupBy === 'type' ? TYPES[x.type].label : (x.group || 'Ungrouped'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
+  const keys = [...groups.keys()].sort((a, b) => {
+    const wa = Math.min(...groups.get(a).map(x => ORDER[x.status])), wb = Math.min(...groups.get(b).map(x => ORDER[x.status]));
+    return S.sort === 'status' ? (wa - wb || a.localeCompare(b)) : a.localeCompare(b);
+  });
+  el.innerHTML = keys.map(k => {
+    const items = groups.get(k), cc = counts(items);
+    const head = S.groupBy === 'none' ? '' : `<div class="group-h" data-group="${esc(k)}"><svg class="chev" width="14" height="14" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+      <h3>${esc(k)}</h3><span class="cnt">${items.length}</span><span class="mini">${['down','warn','unknown','up','paused'].filter(s => cc[s]).map(s => `<i title="${cc[s]} ${LABEL[s].toLowerCase()}" style="--c:var(--${s});width:${Math.max(6, Math.min(40, cc[s] * 4))}px"></i>`).join('')}</span><span class="bar"></span></div>`;
+    const body = S.view === 'table' ? table(items) : `<div class="grid">${items.map(card).join('')}</div>`;
+    return `<section class="group ${S.collapsed.has(k) && S.groupBy !== 'none' ? 'collapsed' : ''}">${head}${body}</section>`;
+  }).join('');
+}
+
+function latCell(x){
+  if (x.status === 'paused') return `<span class="word">PAUSED</span>`;
+  if (x.latency >= 0) return `<b>${x.latency < 1 ? '<1' : x.latency}</b><small>ms</small>`;
+  return `<span class="word">${LABEL[x.status]}</span>`;
+}
+function card(x){
+  const msg = (x.status === 'down' || x.status === 'warn' || (x.status === 'unknown' && x.st.fails)) && x.st.message ? `<div class="cmsg" title="${esc(x.st.message)}">${esc(x.st.message)}</div>` : '';
+  return `<div class="panel card s-${x.status} ${S.sel.has(x.id) ? 'sel' : ''}" data-id="${esc(x.id)}">
+    <input type="checkbox" class="selbox" ${S.sel.has(x.id) ? 'checked' : ''} tabindex="-1">
+    <div class="ctop"><span class="dot"></span><div class="ctitle"><div class="cname" title="${esc(x.name)}">${esc(x.name)}</div><div class="ctarget" title="${esc(target(x))}">${esc(target(x))}</div></div><span class="type">${esc(x.type)}</span></div>
+    <div class="cmid"><div class="lat">${latCell(x)}</div>${spark(x.h, x.status)}</div>
+    ${msg}
+    <div class="cfoot"><span>${x.uptime == null ? '–' : x.uptime.toFixed(x.uptime === 100 ? 0 : 1) + '% up'}</span><span>${LABEL[x.status].toLowerCase()} ${x.since ? dur(now() - x.since) : ''}</span></div>
+    <div class="cact"><button class="ib" data-act="edit" title="Edit"><svg><use href="#i-edit"/></svg></button><button class="ib" data-act="pause" title="${x.paused ? 'Resume' : 'Pause (maintenance)'}"><svg><use href="#i-${x.paused ? 'play' : 'pause'}"/></svg></button><button class="ib del" data-act="del" title="Delete"><svg><use href="#i-trash"/></svg></button></div>
+  </div>`;
+}
+function table(items){
+  return `<div class="panel tbl-wrap"><table class="tbl"><thead><tr>${S.selMode ? '<th style="width:30px"></th>' : ''}<th>Status</th><th>Name</th><th>Target</th><th>Type</th><th>Latency</th><th>Trend</th><th>Uptime</th><th>For</th><th>Message</th><th></th></tr></thead><tbody>` +
+    items.map(x => `<tr class="s-${x.status}" data-id="${esc(x.id)}">${S.selMode ? `<td><input type="checkbox" class="rowsel" ${S.sel.has(x.id) ? 'checked' : ''}></td>` : ''}
+      <td><span class="st"><span class="dot"></span>${LABEL[x.status]}</span></td><td><b>${esc(x.name)}</b>${x.group && S.groupBy !== 'group' ? ` <span style="color:var(--muted)">· ${esc(x.group)}</span>` : ''}</td>
+      <td class="mono" style="color:var(--muted)">${esc(target(x))}</td><td><span class="type">${esc(x.type)}</span></td>
+      <td class="mono">${x.latency >= 0 ? x.latency + ' ms' : '–'}</td><td>${spark(x.h, x.status, 120, 24)}</td>
+      <td class="mono"><span class="ubar"><i style="width:${x.uptime ?? 0}%"></i></span>${x.uptime == null ? '–' : x.uptime.toFixed(1) + '%'}</td>
+      <td class="mono" style="color:var(--muted)">${x.since ? dur(now() - x.since) : ''}</td>
+      <td style="color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis" title="${esc(x.st.message)}">${esc(x.st.message || '')}</td>
+      <td style="text-align:right"><button class="ib" data-act="edit" title="Edit"><svg><use href="#i-edit"/></svg></button><button class="ib" data-act="pause" title="${x.paused ? 'Resume' : 'Pause'}"><svg><use href="#i-${x.paused ? 'play' : 'pause'}"/></svg></button><button class="ib del" data-act="del" title="Delete"><svg><use href="#i-trash"/></svg></button></td></tr>`).join('') +
+    `</tbody></table></div>`;
+}
+
+function renderFavicon(c){
+  const col = c.down ? '#ff4d6d' : c.warn ? '#ffb547' : c.total ? '#2ee6a6' : '#7c88a8';
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d');
+    g.fillStyle = '#0b1328'; g.beginPath(); g.arc(16, 16, 16, 0, 7); g.fill();
+    g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(3, 17); g.lineTo(9, 17); g.lineTo(12, 9); g.lineTo(17, 24); g.lineTo(20, 14); g.lineTo(22, 17); g.lineTo(29, 17); g.stroke();
+    $('#favicon').href = cv.toDataURL();
+  } catch {}
+  document.title = (c.down ? `▼ ${c.down} down · ` : c.warn ? `▲ ${c.warn} warn · ` : '') + 'NetPulse';
+}
+
+function renderSweep(){
+  if (!S.data) return;
+  const st = S.data.state || {}, cfg = S.data.config || {}, intMs = (cfg.intervalMinutes || 1) * 60000;
+  let next = (S.data.task && S.data.task.nextRun) || (st.lastRun ? st.lastRun + intMs : null);
+  if (next && next < now() && st.lastRun) { while (next < now()) next += intMs; }
+  $('#lastSweep').textContent = st.lastRun ? ago(st.lastRun) : 'never';
+  const left = next ? Math.max(0, next - now()) : null;
+  $('#nextSweep').textContent = left == null ? '--' : (left < 1000 ? 'now' : `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`);
+  $('#sweepRing').style.strokeDashoffset = left == null ? 0 : (94.25 * (1 - left / intMs)).toFixed(2);
+}
+
+/* ------------------------------------------------------------ timeline */
+function renderBadge(){
+  const n = S.events.filter(e => e.to === 'down' && now() - e.ts < 86400000).length;
+  const b = $('#evBadge'); b.hidden = !n; b.textContent = n;
+  b.title = n + ' outages in the last 24h';
+}
+function renderTimeline(){
+  const f = $('#evFilter').value;
+  const ev = S.events.filter(e => f === 'all' || e.to === 'down');
+  if (!ev.length) { $('#timeline').innerHTML = `<p style="color:var(--muted);padding:20px 0">No state changes recorded yet. When a device goes down, recovers or changes state it shows up here.</p>`; return; }
+  let lastDay = '', h = '';
+  ev.forEach(e => {
+    const day = dayName(e.ts); if (day !== lastDay) { h += `<div class="day">${day}</div>`; lastDay = day; }
+    h += `<div class="ev s-${esc(e.to)}" data-open="${esc(e.id)}" style="cursor:pointer"><span class="dot"></span><div>
+      <div class="t"><b>${esc(e.name)}</b> <span class="tag s-${esc(e.from)}" style="--c:var(--${esc(e.from)})">${LABEL[e.from] || esc(e.from)}</span><span class="arrow">→</span><span class="tag">${LABEL[e.to] || esc(e.to)}</span></div>
+      ${e.message ? `<div class="m">${esc(e.message)}</div>` : ''}<div class="when">${clock(e.ts)} · ${ago(e.ts)}</div></div></div>`;
+  });
+  $('#timeline').innerHTML = h;
+}
+
+/* ------------------------------------------------------------ modals */
+function openModal(html, wide){ const m = $('#modal'); m.className = 'modal' + (wide ? ' wide' : ''); m.innerHTML = html; $('#scrim').classList.add('show'); const f = m.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 30); }
+function closeModal(){ $('#scrim').classList.remove('show'); $('#modal').innerHTML = ''; }
+const mh = t => `<div class="mh"><h2>${t}</h2><button class="ib" data-close><svg><use href="#i-x"/></svg></button></div>`;
+
+function deviceForm(dev){
+  const d = Object.assign({type:'ping', host:'', name:'', port:'', group:'', expect:'', match:'', timeoutMs:'', latencyWarnMs:'', ignoreCert:false, paused:false, notes:''}, dev || {});
+  const groups = [...new Set(devs().map(x => x.group).filter(Boolean))].sort();
+  openModal(mh(dev ? 'Edit device' : 'Add device') + `<form id="devForm" class="mb" autocomplete="off"><div class="form">
+    <div class="fld full"><label>Check type</label><div class="types">${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-type="${k}" class="${d.type === k ? 'on' : ''}"><svg><use href="#t-${k}"/></svg><b>${t.label}</b><span>${t.desc}</span></button>`).join('')}</div></div>
+    <div class="fld full"><label id="hostLbl">${TYPES[d.type].host}</label><input type="text" name="host" value="${esc(d.host)}" placeholder="${TYPES[d.type].ph}" autofocus required></div>
+    <div class="fld"><label>Display name</label><input type="text" name="name" value="${esc(d.name)}" placeholder="Defaults to the host"></div>
+    <div class="fld"><label>Group</label><input type="text" name="group" value="${esc(d.group)}" list="grpList" placeholder="e.g. Core network"><datalist id="grpList">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>
+    <div class="fld" data-for="tcp"><label>Port</label><input type="number" name="port" min="1" max="65535" value="${d.port || ''}" placeholder="443"><div class="hint">Common: 22 SSH, 80/443 web, 445 SMB, 3389 RDP, 1433 SQL</div></div>
+    <div class="fld" data-for="http"><label>Expected status</label><input type="text" name="expect" value="${esc(d.expect)}" placeholder="200-399"></div>
+    <div class="fld" data-for="http dns"><label id="matchLbl">${d.type === 'dns' ? 'Must resolve to (optional)' : 'Page must contain (optional)'}</label><input type="text" name="match" value="${esc(d.match)}" placeholder="${d.type === 'dns' ? '10.0.0.10' : 'OK'}"></div>
+    <details class="adv"><summary>Advanced</summary><div class="form">
+      <div class="fld"><label>Timeout (ms)</label><input type="number" name="timeoutMs" min="200" max="30000" value="${d.timeoutMs || ''}" placeholder="Default (${(S.data.config||{}).defaultTimeoutMs || 2000})"></div>
+      <div class="fld"><label>Warn when slower than (ms)</label><input type="number" name="latencyWarnMs" min="0" value="${d.latencyWarnMs || ''}" placeholder="Off"></div>
+      <div class="fld" data-for="http"><label class="toggle"><input type="checkbox" name="ignoreCert" ${d.ignoreCert ? 'checked' : ''}><i></i>Ignore certificate errors (self-signed)</label></div>
+      <div class="fld"><label class="toggle"><input type="checkbox" name="paused" ${d.paused ? 'checked' : ''}><i></i>Paused (maintenance, no alerts)</label></div>
+    </div></details>
+    <div class="fld full"><label>Notes</label><textarea name="notes" rows="2" placeholder="Location, owner, what to do when it drops…">${esc(d.notes)}</textarea></div>
+  </div></form><div class="mf">${dev ? `<button class="btn danger" data-act="delInForm" style="margin-right:auto"><svg><use href="#i-trash"/></svg>Delete</button>` : ''}<button class="btn" data-close>Cancel</button><button class="btn primary" id="saveDev"><svg><use href="#i-check"/></svg>${dev ? 'Save changes' : 'Add device'}</button></div>`);
+  const form = $('#devForm'); let type = d.type;
+  const applyType = () => {
+    $$('.types button', form).forEach(b => b.classList.toggle('on', b.dataset.type === type));
+    $$('[data-for]', form).forEach(f => f.style.display = f.dataset.for.split(' ').includes(type) ? '' : 'none');
+    $('#hostLbl').textContent = TYPES[type].host; form.host.placeholder = TYPES[type].ph;
+    $('#matchLbl').textContent = type === 'dns' ? 'Must resolve to (optional)' : 'Page must contain (optional)';
+    form.match.placeholder = type === 'dns' ? '10.0.0.10' : 'OK';
+  };
+  applyType();
+  $$('.types button', form).forEach(b => b.onclick = () => { type = b.dataset.type; applyType(); form.host.focus(); });
+  const save = async () => {
+    const f = new FormData(form), body = {type};
+    ['host', 'name', 'group', 'port', 'expect', 'match', 'timeoutMs', 'latencyWarnMs', 'notes'].forEach(k => body[k] = (f.get(k) || '').trim());
+    body.ignoreCert = form.ignoreCert.checked; body.paused = form.paused.checked;
+    if (type !== 'tcp') body.port = '';
+    if (dev) { body.id = dev.id; body.created = dev.created; }
+    const err = validate(body); if (err) return toast(err, 'err');
+    try { await api('POST', '/api/devices', body); closeModal(); toast(dev ? 'Saved' : `Added ${body.name || body.host}`, 'ok'); await refresh(); if (!dev) runNow(true); }
+    catch (e) { toast(e.message, 'err'); }
+  };
+  $('#saveDev').onclick = save;
+  form.onsubmit = e => { e.preventDefault(); save(); };
+  const del = $('[data-act=delInForm]'); if (del) del.onclick = () => { closeModal(); removeDevices([dev.id]); };
+}
+
+function validate(r){
+  const t = (r.type || 'ping').toLowerCase().replace('https', 'http').replace('icmp', 'ping');
+  if (!TYPES[t]) return `Unknown type "${r.type}"`;
+  if (!String(r.host || '').trim()) return 'Host / URL is required';
+  if (t !== 'http' && /\s/.test(String(r.host).trim())) return 'Host contains spaces';
+  const p = String(r.port ?? '').trim();
+  if (p && (!/^\d+$/.test(p) || +p < 1 || +p > 65535)) return `Port "${p}" is not valid`;
+  if (t === 'tcp' && !p) return 'TCP checks need a port';
+  const to = String(r.timeoutMs ?? '').trim(); if (to && (+to < 200 || +to > 30000)) return 'Timeout must be 200–30000 ms';
+  return null;
+}
+
+function details(id){
+  const x = devs().find(d => d.id === id); if (!x) return;
+  const good = x.h.filter(v => v >= 0);
+  const min = good.length ? Math.min(...good) : null, max = good.length ? Math.max(...good) : null, avg = good.length ? Math.round(good.reduce((a, b) => a + b, 0) / good.length) : null;
+  const life = x.st.checks ? (x.st.ups / x.st.checks * 100).toFixed(2) + '%' : '–';
+  const ev = S.events.filter(e => e.id === id).slice(0, 8);
+  openModal(mh(`<span class="s-${x.status}" style="display:inline-flex;align-items:center;gap:10px"><span class="dot" style="margin:0"></span>${esc(x.name)}</span>`) + `<div class="mb">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="type">${esc(x.type)}</span><span class="mono" style="color:var(--muted)">${esc(target(x))}</span>${x.group ? `<span class="pill meh" style="color:#c6d0ea;background:rgba(255,255,255,.06)">${esc(x.group)}</span>` : ''}
+      <span class="s-${x.status}" style="margin-left:auto;color:var(--c);font-weight:700;letter-spacing:1.5px;font-size:12px">${LABEL[x.status]} FOR ${dur(now() - (x.since || now())).toUpperCase()}</span></div>
+    ${x.st.message ? `<p style="color:var(--muted);margin:12px 0 0">${esc(x.st.message)}</p>` : ''}
+    <div class="dstats"><div><small>NOW</small><b>${x.latency >= 0 ? x.latency + ' ms' : '–'}</b></div><div><small>MIN / AVG / MAX</small><b>${min ?? '–'}/${avg ?? '–'}/${max ?? '–'}</b></div><div><small>UPTIME (WINDOW)</small><b>${x.uptime == null ? '–' : x.uptime.toFixed(2) + '%'}</b></div><div><small>UPTIME (ALL TIME)</small><b>${life}</b></div></div>
+    <div class="s-${x.status}">${spark(x.h, x.status, 900, 150, true)}</div>
+    <div style="display:flex;justify-content:space-between;color:var(--dim);font-size:11px;margin-top:6px" class="mono"><span>${x.h.length} samples back</span><span>now</span></div>
+    ${x.st.certDays != null ? `<p style="margin:14px 0 0">TLS certificate expires in <b class="${x.st.certDays < 14 ? 'bad' : 'ok'}">${x.st.certDays} days</b></p>` : ''}
+    ${x.notes ? `<div style="margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:#c6d0ea;white-space:pre-wrap">${esc(x.notes)}</div>` : ''}
+    ${ev.length ? `<h3 style="font-size:12px;letter-spacing:1.6px;color:var(--muted);margin:22px 0 4px">RECENT CHANGES</h3>` + ev.map(e => `<div class="ev s-${esc(e.to)}"><span class="dot"></span><div><div class="t"><span class="tag" style="--c:var(--${esc(e.from)})">${LABEL[e.from] || ''}</span><span class="arrow">→</span><span class="tag">${LABEL[e.to] || ''}</span> <span class="when">${clock(e.ts)} · ${ago(e.ts)}</span></div>${e.message ? `<div class="m">${esc(e.message)}</div>` : ''}</div></div>`).join('') : ''}
+  </div><div class="mf"><button class="btn danger" id="dDel" style="margin-right:auto"><svg><use href="#i-trash"/></svg>Delete</button><button class="btn" id="dPause"><svg><use href="#i-${x.paused ? 'play' : 'pause'}"/></svg>${x.paused ? 'Resume' : 'Pause'}</button><button class="btn primary" id="dEdit"><svg><use href="#i-edit"/></svg>Edit</button></div>`, true);
+  $('#dEdit').onclick = () => deviceForm(raw(id));
+  $('#dPause').onclick = async () => { closeModal(); await setPaused([id], !x.paused); };
+  $('#dDel').onclick = () => { closeModal(); removeDevices([id]); };
+}
+const raw = id => (S.data.devices || []).find(d => d.id === id);
+
+async function removeDevices(ids){
+  const names = ids.map(i => (raw(i) || {}).name).filter(Boolean);
+  if (!confirmBox(`Delete ${ids.length === 1 ? '"' + names[0] + '"' : ids.length + ' devices'}?`)) return;
+  try {
+    if (ids.length === 1) await api('DELETE', '/api/devices/' + encodeURIComponent(ids[0])); else await api('POST', '/api/devices/delete', {ids});
+    ids.forEach(i => S.sel.delete(i)); toast(`Deleted ${ids.length === 1 ? names[0] : ids.length + ' devices'}`, 'ok'); updateBulk(); refresh();
+  } catch (e) { toast(e.message, 'err'); }
+}
+// Inline confirm keeps us away from blocking browser dialogs in kiosk/wall setups.
+function confirmBox(msg){ return window.confirm(msg); }
+async function setPaused(ids, paused){
+  try { await api('POST', '/api/devices/update', {ids, set:{paused}}); toast(`${paused ? 'Paused' : 'Resumed'} ${ids.length} device${ids.length > 1 ? 's' : ''}`, 'ok'); refresh(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+
+/* ------------------------------------------------------------ CSV import */
+const CSV_COLS = ['name', 'host', 'type', 'port', 'group', 'expect', 'match', 'timeoutMs', 'latencyWarnMs', 'ignoreCert', 'paused', 'notes'];
+const ALIASES = {name:['name','device','devicename','display','label','title'], host:['host','hostname','ip','ipaddress','address','url','target','fqdn'],
+  type:['type','check','checktype','protocol','monitor'], port:['port'], group:['group','site','location','category','zone'], expect:['expect','expected','status','statuscode'],
+  match:['match','keyword','contains','expectedip','resolve'], timeoutMs:['timeoutms','timeout'], latencyWarnMs:['latencywarnms','warnms','warnlatency','latencywarn','slowms'],
+  ignoreCert:['ignorecert','insecure','skipcert'], paused:['paused','disabled','maintenance'], notes:['notes','note','description','comment','comments']};
+const TEMPLATE = 'name,host,type,port,group,expect,match,timeoutMs,latencyWarnMs,ignoreCert,paused,notes\r\n' +
+  'Core Switch,10.0.0.2,ping,,Network,,,,50,,,Rack A\r\nFirewall,10.0.0.1,ping,,Network,,,,,,,\r\nFile Server SMB,fs01.corp.local,tcp,445,Servers,,,,,,,\r\n' +
+  'Remote Desktop GW,rdgw.corp.local,tcp,3389,Servers,,,3000,,,,\r\nIntranet,https://intranet.corp.local,http,,Web,200,Welcome,5000,800,true,,Self-signed cert\r\n' +
+  'Company DNS,corp.local,dns,,Infrastructure,,10.0.0.10,,,,,Should resolve to DC01\r\n';
+
+function parseCSV(text){
+  text = text.replace(/^﻿/, '');
+  const firstLine = text.split(/\r?\n/)[0] || '';
+  const delim = [',', ';', '\t'].map(c => [c, firstLine.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  const clean = rows.filter(r => r.some(c => c.trim() !== ''));
+  if (!clean.length) return [];
+  const head = clean[0].map(h => h.trim().toLowerCase().replace(/[\s_\-()]/g, ''));
+  const map = head.map(h => Object.keys(ALIASES).find(k => ALIASES[k].includes(h)) || null);
+  let data = clean.slice(1), cols = map;
+  if (!map.includes('host')) { cols = ['name', 'host', 'type', 'port', 'group']; data = clean; } // no header: assume name,host,type,port,group
+  return data.map(r => { const o = {}; cols.forEach((k, i) => { if (k && r[i] !== undefined) o[k] = r[i].trim(); }); return o; });
+}
+
+function importModal(){
+  openModal(mh('Import devices from CSV') + `<div class="mb">
+    <div class="drop" id="drop"><svg><use href="#i-upload"/></svg><div style="font-weight:600;margin-top:8px">Drop a CSV here or click to choose</div>
+      <p>Columns: <span class="mono">name, host, type, port, group</span> + optional <span class="mono">expect, match, timeoutMs, latencyWarnMs, ignoreCert, paused, notes</span>.<br>Comma, semicolon and tab separated files all work. Header names are matched loosely (IP, Address, URL…).</p>
+      <input type="file" id="file" accept=".csv,.txt,text/csv" hidden></div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn" id="tpl"><svg><use href="#i-download"/></svg>Download template</button>
+      <button class="btn" id="pasteBtn">…or paste CSV text</button>
+      <span style="margin-left:auto;display:flex;gap:14px;align-items:center">
+        <label class="toggle"><input type="radio" name="mode" value="append" checked><i></i>Add to existing</label>
+        <label class="toggle"><input type="radio" name="mode" value="replace"><i></i>Replace all devices</label></span>
+    </div>
+    <textarea id="paste" class="fld" style="display:none;width:100%;margin-top:12px;min-height:130px;border-radius:10px;border:1px solid var(--line2);background:rgba(0,0,0,.25);padding:10px;font-family:var(--mono);font-size:12px" placeholder="name,host,type,port,group&#10;Core switch,10.0.0.2,ping,,Network"></textarea>
+    <div id="pv"></div>
+  </div><div class="mf"><span id="pvSum" style="margin-right:auto;color:var(--muted);align-self:center"></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="doImport" disabled><svg><use href="#i-upload"/></svg>Import</button></div>`, true);
+  let rows = [];
+  const show = text => {
+    rows = parseCSV(text);
+    const keys = new Set(devs().map(d => `${d.type}|${d.host.toLowerCase()}|${d.port || 0}`)), seen = new Set();
+    const replace = $('input[name=mode]:checked').value === 'replace';
+    let good = 0, dup = 0, bad = 0;
+    rows.forEach(r => {
+      r._err = validate(r);
+      const t = (r.type || 'ping').toLowerCase().replace('https', 'http').replace('icmp', 'ping');
+      let h = (r.host || '').toLowerCase(); if (t === 'http' && h && !/^https?:\/\//.test(h)) h = 'http://' + h;
+      const k = `${t}|${h}|${+r.port || 0}`;
+      r._dup = !r._err && ((!replace && keys.has(k)) || seen.has(k)); seen.add(k);
+      if (r._err) bad++; else if (r._dup) dup++; else good++;
+    });
+    $('#pv').innerHTML = rows.length ? `<div class="preview"><table><thead><tr><th>#</th><th>Result</th><th>Name</th><th>Host</th><th>Type</th><th>Port</th><th>Group</th><th>Extra</th></tr></thead><tbody>${rows.slice(0, 500).map((r, i) =>
+      `<tr><td class="mono" style="color:var(--dim)">${i + 1}</td><td>${r._err ? `<span class="pill bad" title="${esc(r._err)}">✕ ${esc(r._err)}</span>` : r._dup ? '<span class="pill meh">duplicate</span>' : '<span class="pill ok">✓ ready</span>'}</td>
+      <td>${esc(r.name || '')}</td><td class="mono">${esc(r.host || '')}</td><td>${esc(r.type || 'ping')}</td><td class="mono">${esc(r.port || '')}</td><td>${esc(r.group || '')}</td>
+      <td style="color:var(--muted)">${esc([r.expect && 'expect ' + r.expect, r.match && 'match ' + r.match, r.latencyWarnMs && 'warn>' + r.latencyWarnMs + 'ms', r.notes].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>` : `<p class="bad">No rows found in that file.</p>`;
+    $('#pvSum').innerHTML = rows.length ? `<span class="ok">${good} ready</span> · <span class="meh">${dup} duplicate</span> · <span class="bad">${bad} invalid</span>` : '';
+    $('#doImport').disabled = !good && !replace;
+    $('#doImport').lastChild.textContent = replace ? `Replace with ${good} devices` : `Import ${good} device${good === 1 ? '' : 's'}`;
+  };
+  let lastText = '';
+  const read = file => { const fr = new FileReader(); fr.onload = () => { lastText = fr.result; show(lastText); }; fr.readAsText(file); };
+  const drop = $('#drop');
+  drop.onclick = () => $('#file').click();
+  $('#file').onchange = e => e.target.files[0] && read(e.target.files[0]);
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => e.dataTransfer.files[0] && read(e.dataTransfer.files[0]));
+  $('#tpl').onclick = () => download('netpulse-template.csv', TEMPLATE);
+  $('#pasteBtn').onclick = () => { const p = $('#paste'); p.style.display = 'block'; p.focus(); };
+  $('#paste').oninput = e => { lastText = e.target.value; show(lastText); };
+  $$('input[name=mode]').forEach(r => r.onchange = () => lastText && show(lastText));
+  $('#doImport').onclick = async () => {
+    const mode = $('input[name=mode]:checked').value;
+    const ok = rows.filter(r => !r._err && !r._dup).map(r => { const o = {}; CSV_COLS.forEach(k => { if (r[k] !== undefined) o[k] = r[k]; }); return o; });
+    if (mode === 'replace' && !confirmBox(`Replace ALL ${devs().length} existing devices with ${ok.length} from the file?`)) return;
+    try {
+      const res = await api('POST', '/api/devices/import', {mode, rows: ok});
+      closeModal();
+      toast(`Imported ${res.added} device${res.added === 1 ? '' : 's'}${res.skipped ? `, ${res.skipped} duplicates skipped` : ''}${res.errors && res.errors.length ? `, ${res.errors.length} rejected` : ''}`, res.errors && res.errors.length ? 'err' : 'ok');
+      await refresh(); if (res.added) runNow(true);
+    } catch (e) { toast(e.message, 'err'); }
+  };
+}
+function download(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/csv'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function exportCSV(){
+  if (!S.demo) { location.href = '/api/devices/export'; return; }
+  const q = v => /[",\r\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? '');
+  download('netpulse-devices.csv', CSV_COLS.join(',') + '\r\n' + (S.data.devices || []).map(d => CSV_COLS.map(k => q(d[k] === 0 ? '' : d[k])).join(',')).join('\r\n'));
+}
+
+/* ------------------------------------------------------------ settings */
+function settingsModal(tab = 'general'){
+  const c = S.data.config || {}, sm = c.smtp || {}, wh = c.webhook || {}, web = c.web || {};
+  const num = (n, l, v, min, max, hint) => `<div class="fld"><label>${l}</label><input type="number" name="${n}" value="${v ?? ''}" min="${min}" max="${max}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  const tog = (n, l, v) => `<div class="fld"><label class="toggle"><input type="checkbox" name="${n}" ${v ? 'checked' : ''}><i></i>${l}</label></div>`;
+  const txt = (n, l, v, ph, hint, type = 'text') => `<div class="fld"><label>${l}</label><input type="${type}" name="${n}" value="${esc(v ?? '')}" placeholder="${esc(ph || '')}" autocomplete="new-password">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  openModal(mh('Settings') + `<div class="tabs">${[['general', 'Monitoring'], ['alerts', 'Alert rules'], ['email', 'Email'], ['webhook', 'Chat webhook'], ['security', 'Security'], ['data', 'Backup']].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <form id="setForm" class="mb" autocomplete="off">
+    <div class="tabpane" data-pane="general"><div class="form">
+      ${txt('siteName', 'Site / dashboard name', c.siteName, 'NetPulse', 'Shown in the header and email subjects.')}
+      ${num('intervalMinutes', 'Check every (minutes)', c.intervalMinutes, 1, 1440, 'Updates the NetPulse-Monitor scheduled task. 1 minute is the Task Scheduler minimum.')}
+      ${num('defaultTimeoutMs', 'Default timeout (ms)', c.defaultTimeoutMs, 200, 30000)}
+      ${num('maxParallel', 'Parallel checks', c.maxParallel, 1, 128, 'How many devices are checked at once.')}
+      ${num('historyLength', 'Samples kept per device', c.historyLength, 10, 1440, 'Used for sparklines and window uptime.')}
+    </div></div>
+    <div class="tabpane" data-pane="alerts"><div class="form">
+      ${num('failThreshold', 'Mark DOWN after N failed checks in a row', c.failThreshold, 1, 20, 'Stops one dropped ping from paging you.')}
+      ${num('repeatAlertMinutes', 'Remind every (minutes) while down', c.repeatAlertMinutes, 0, 10080, '0 = alert once only.')}
+      ${num('certWarnDays', 'Warn when TLS cert expires within (days)', c.certWarnDays, 0, 365)}
+      <div></div>
+      ${tog('alertOnRecovery', 'Send an alert when a device recovers', c.alertOnRecovery)}
+      ${tog('alertOnWarn', 'Also alert on WARN (slow / certificate expiring)', c.alertOnWarn)}
+      <div class="fld full hint">Changes that happen in the same sweep are grouped into a single email, so a switch failure takes down 40 devices and you get one message, not 40.</div>
+    </div></div>
+    <div class="tabpane" data-pane="email"><div class="form">
+      <div class="full">${tog('smtp.enabled', 'Send email alerts', sm.enabled)}</div>
+      ${txt('smtp.server', 'SMTP server', sm.server, 'smtp.office365.com')}
+      ${num('smtp.port', 'Port', sm.port, 1, 65535, '587 with STARTTLS is typical. 25 for an internal relay.')}
+      ${txt('smtp.username', 'Username', sm.username, 'Leave empty for an anonymous relay')}
+      ${txt('smtp.password', 'Password', '', sm.hasPassword ? '•••••••• (saved, leave empty to keep)' : '', 'Stored encrypted with Windows DPAPI (machine scope).', 'password')}
+      ${txt('smtp.from', 'From', sm.from, 'netpulse@company.com')}
+      ${txt('smtp.to', 'To', sm.to, 'it-team@company.com; oncall@company.com', 'Separate several addresses with ; or ,')}
+      ${tog('smtp.useSsl', 'Use TLS (STARTTLS)', sm.useSsl)}
+      <div class="fld" style="align-self:end"><button type="button" class="btn" id="testEmail">Send test email</button></div>
+    </div></div>
+    <div class="tabpane" data-pane="webhook"><div class="form">
+      <div class="full">${tog('webhook.enabled', 'Post alerts to a chat webhook', wh.enabled)}</div>
+      <div class="full">${txt('webhook.url', 'Webhook URL', wh.url, 'https://hooks.slack.com/services/…', 'Works with Slack, Discord, Mattermost, Google Chat and Teams incoming webhooks. Sends {"text": …, "content": …}.')}</div>
+      <div class="fld"><button type="button" class="btn" id="testHook">Send test message</button></div>
+    </div></div>
+    <div class="tabpane" data-pane="security"><div class="form">
+      <div class="fld full hint" style="font-size:13px;color:var(--muted)">Dashboard login is <b style="color:${web.authEnabled ? 'var(--up)' : 'var(--warn)'}">${web.authEnabled ? 'ON' : 'OFF'}</b>. ${web.bindAll ? 'The dashboard is reachable from your network on port ' + web.port + '.' : 'The dashboard only listens on this machine (localhost:' + web.port + '). Re-run Install.ps1 with -BindAll to reach it from other PCs.'}</div>
+      ${txt('web.username', 'Username', web.username, 'admin')}
+      ${txt('web.password', web.authEnabled ? 'New password' : 'Password', '', 'At least 8 characters', 'Your browser will ask for this. Use it when the dashboard is reachable from the network.', 'password')}
+      ${web.authEnabled ? tog('web.clearPassword', 'Turn login off', false) : ''}
+    </div></div>
+    <div class="tabpane" data-pane="data"><div class="form">
+      <div class="fld full hint" style="font-size:13px;color:var(--muted)">Everything lives in plain JSON in the <span class="mono">data</span> folder next to the scripts: <span class="mono">devices.json</span>, <span class="mono">config.json</span>, <span class="mono">state.json</span>, <span class="mono">events.jsonl</span> and <span class="mono">netpulse.log</span>. Copy that folder to back up or move NetPulse.</div>
+      <div class="fld"><button type="button" class="btn" id="expBtn"><svg><use href="#i-download"/></svg>Export devices as CSV</button></div>
+    </div></div>
+  </form><div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary" id="saveSet"><svg><use href="#i-check"/></svg>Save settings</button></div>`, true);
+  const showTab = t => { $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('.tabpane').forEach(p => p.classList.toggle('on', p.dataset.pane === t)); };
+  showTab(tab); $$('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const collect = () => {
+    const f = $('#setForm'), out = {smtp:{}, webhook:{}, web:{}};
+    $$('input', f).forEach(i => {
+      const v = i.type === 'checkbox' ? i.checked : i.type === 'number' ? (i.value === '' ? undefined : +i.value) : i.value;
+      if (v === undefined) return;
+      const [a, b] = i.name.split('.'); if (b) out[a][b] = v; else out[a] = v;
+    });
+    return out;
+  };
+  const save = async (quiet) => {
+    try { const r = await api('POST', '/api/settings', collect()); if (!quiet) { closeModal(); toast(r.warning || 'Settings saved', r.warning ? 'err' : 'ok'); } await refresh(); return true; }
+    catch (e) { toast(e.message, 'err'); return false; }
+  };
+  $('#saveSet').onclick = () => save();
+  const test = async (which) => {
+    if (!await save(true)) return;
+    toast('Sending test…');
+    try { await api('POST', '/api/test-alert', which === 'email' ? {email:true} : {webhook:true}); toast(which === 'email' ? 'Test email sent. Check the inbox.' : 'Test message posted.', 'ok'); }
+    catch (e) { toast('Test failed: ' + e.message, 'err'); }
+  };
+  $('#testEmail').onclick = () => test('email');
+  $('#testHook').onclick = () => test('webhook');
+  $('#expBtn').onclick = exportCSV;
+}
+
+/* ------------------------------------------------------------ misc actions */
+async function runNow(quiet){
+  try { await api('POST', '/api/run-now'); if (!quiet) toast('Sweep started. Results in a few seconds.', 'ok');
+    [3000, 7000, 14000].forEach(t => setTimeout(refresh, t)); } catch (e) { if (!quiet) toast(e.message, 'err'); }
+}
+function toast(msg, kind = ''){
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = `<i></i><div>${esc(msg)}</div>`;
+  $('#toasts').appendChild(t); setTimeout(() => { t.style.transition = '.3s'; t.style.opacity = 0; t.style.transform = 'translateX(20px)'; }, kind === 'err' ? 6500 : 3500);
+  setTimeout(() => t.remove(), kind === 'err' ? 7000 : 4000);
+}
+function updateBulk(){
+  $('#bulk').classList.toggle('show', S.selMode);
+  $('#bulkN').textContent = `${S.sel.size} selected`;
+  $$('#bulk [data-bulk]').forEach(b => { if (!['all', 'close'].includes(b.dataset.bulk)) b.disabled = !S.sel.size; });
+}
+function toggleSel(id){ S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); updateBulk(); render(); }
+
+/* ------------------------------------------------------------ events wiring */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-close]')) return closeModal();
+  if (t.id === 'scrim') return closeModal();
+  const open = t.closest('[data-open]'); if (open) { $('#drawer').classList.remove('show'); return details(open.dataset.open); }
+  const st = t.closest('.stat'); if (st) { S.status = S.status === st.dataset.status || st.dataset.status === 'all' ? 'all' : st.dataset.status; return render(); }
+  const gh = t.closest('.group-h'); if (gh) { const k = gh.dataset.group; S.collapsed.has(k) ? S.collapsed.delete(k) : S.collapsed.add(k); store.set('collapsed', [...S.collapsed]); return render(); }
+  const act = t.closest('[data-act]');
+  const item = t.closest('[data-id]');
+  if (act) {
+    const a = act.dataset.act, id = item && item.dataset.id;
+    if (a === 'add') return deviceForm(); if (a === 'import') return importModal();
+    if (a === 'clear') { S.q = ''; $('#q').value = ''; S.status = 'all'; S.group = 'all'; return render(); }
+    if (a === 'edit') return deviceForm(raw(id));
+    if (a === 'pause') return setPaused([id], !raw(id).paused);
+    if (a === 'del') return removeDevices([id]);
+    return;
+  }
+  if (item && item.closest('#list')) { if (S.selMode) return toggleSel(item.dataset.id); return details(item.dataset.id); }
+});
+$('#btnAdd').onclick = () => deviceForm();
+$('#btnImport').onclick = importModal;
+$('#btnSettings').onclick = () => settingsModal();
+$('#btnRun').onclick = () => runNow();
+$('#btnTimeline').onclick = () => { $('#drawer').classList.add('show'); loadEvents(); };
+$('#closeDrawer').onclick = () => $('#drawer').classList.remove('show');
+$('#evFilter').onchange = renderTimeline;
+$('#btnSelect').onclick = () => { S.selMode = !S.selMode; if (!S.selMode) S.sel.clear(); updateBulk(); render(); };
+$('#btnWall').onclick = () => { const on = document.body.classList.toggle('wall'); try { on ? document.documentElement.requestFullscreen() : document.fullscreenElement && document.exitFullscreen(); } catch {} };
+$('#btnNotify').onclick = async () => {
+  if (!S.notify && 'Notification' in window && Notification.permission !== 'granted') { try { await Notification.requestPermission(); } catch {} }
+  S.notify = !S.notify; store.set('notify', S.notify); render(); toast(S.notify ? 'Desktop notifications on (while this tab is open)' : 'Desktop notifications off');
+};
+$('#btnSound').onclick = () => { S.sound = !S.sound; store.set('sound', S.sound); if (S.sound) beep(false); render(); toast(S.sound ? 'Sound alerts on' : 'Sound alerts off'); };
+$('#q').oninput = e => { S.q = e.target.value; render(); };
+$('#fGroup').onchange = e => { S.group = e.target.value; render(); };
+$('#fSort').onchange = e => { S.sort = e.target.value; store.set('sort', S.sort); render(); };
+$('#fGroupBy').onchange = e => { S.groupBy = e.target.value; store.set('groupBy', S.groupBy); render(); };
+$$('#viewSeg button').forEach(b => b.onclick = () => { S.view = b.dataset.v; store.set('view', S.view); render(); });
+$('#bulk').onclick = async e => {
+  const b = e.target.closest('[data-bulk]'); if (!b) return; const ids = [...S.sel];
+  switch (b.dataset.bulk) {
+    case 'all': filtered(devs()).forEach(x => S.sel.add(x.id)); updateBulk(); render(); break;
+    case 'pause': await setPaused(ids, true); break;
+    case 'resume': await setPaused(ids, false); break;
+    case 'delete': await removeDevices(ids); break;
+    case 'group': {
+      const g = prompt('Move ' + ids.length + ' device(s) to group:', ''); if (g === null) return;
+      try { await api('POST', '/api/devices/update', {ids, set:{group:g}}); toast('Group updated', 'ok'); refresh(); } catch (er) { toast(er.message, 'err'); } break; }
+    case 'close': S.selMode = false; S.sel.clear(); updateBulk(); render(); break;
+  }
+};
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (e.key === 'Escape') { if ($('#scrim').classList.contains('show')) closeModal(); else if ($('#drawer').classList.contains('show')) $('#drawer').classList.remove('show'); else if (document.body.classList.contains('wall')) $('#btnWall').click(); else if (S.selMode) $('#btnSelect').click(); return; }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || $('#scrim').classList.contains('show')) return;
+  const k = e.key.toLowerCase();
+  if (k === '/') { e.preventDefault(); $('#q').focus(); }
+  else if (k === 'n') deviceForm(); else if (k === 'r') runNow(); else if (k === 't') $('#btnTimeline').click(); else if (k === 'w') $('#btnWall').click(); else if (k === 'i') importModal();
+});
+
+/* ------------------------------------------------------------ demo mode (no server) */
+const Demo = {
+  data: null, events: [],
+  init(){
+    const t0 = Date.now(), mk = (name, host, type, group, base, extra = {}) => ({id: Math.random().toString(36).slice(2, 14), name, host, type, group, port: extra.port || 0, expect: '', match: extra.match || '', timeoutMs: 0, latencyWarnMs: extra.warn || 0, ignoreCert: false, paused: !!extra.paused, notes: extra.notes || '', created: t0 - 864e5 * 9, _base: base, _mode: extra.mode || 'up'});
+    const list = [
+      mk('Core Switch', '10.0.0.2', 'ping', 'Core network', 1, {notes:'Rack A, U12. Cisco C9300.'}), mk('Edge Firewall', '10.0.0.1', 'ping', 'Core network', 1),
+      mk('WAN Uplink (ISP)', '8.8.8.8', 'ping', 'Core network', 14), mk('Wi-Fi Controller', '10.0.0.20', 'ping', 'Core network', 2),
+      mk('Warehouse AP 3', '10.0.40.13', 'ping', 'Warehouse', 4, {mode:'down'}), mk('Dock Scanner Hub', '10.0.40.30', 'tcp', 'Warehouse', 6, {port: 9100, mode:'down'}),
+      mk('Label Printer 2', '10.0.40.52', 'tcp', 'Warehouse', 3, {port: 9100}), mk('Forklift Gateway', '10.0.40.60', 'ping', 'Warehouse', 9, {mode:'flaky'}),
+      mk('DC01', 'dc01.corp.local', 'tcp', 'Servers', 2, {port: 389}), mk('File Server', 'fs01.corp.local', 'tcp', 'Servers', 3, {port: 445}),
+      mk('SQL Primary', 'sql01.corp.local', 'tcp', 'Servers', 4, {port: 1433}), mk('Backup NAS', '10.0.10.40', 'ping', 'Servers', 2, {paused:true, notes:'Firmware upgrade until Friday'}),
+      mk('Hyper-V Host 2', '10.0.10.12', 'ping', 'Servers', 1),
+      mk('Intranet', 'https://intranet.corp.local', 'http', 'Web', 180, {warn: 400}), mk('Customer Portal', 'https://portal.example.com/health', 'http', 'Web', 420, {warn: 350, mode:'slow'}),
+      mk('Ticketing', 'https://help.corp.local', 'http', 'Web', 95), mk('Company DNS', 'corp.local', 'dns', 'Infrastructure', 3, {match:'10.0.0.10'}),
+      mk('NTP Server', '10.0.0.5', 'ping', 'Infrastructure', 1), mk('Door Controller', '10.0.50.9', 'tcp', 'Infrastructure', 7, {port: 4001})
+    ];
+    const state = {}; const N = 120;
+    list.forEach(d => {
+      const h = []; for (let i = 0; i < N; i++) {
+        let v = Math.max(0, Math.round(d._base * (0.7 + Math.random() * 0.6) + (Math.random() < .05 ? d._base * 2 : 0)));
+        if (d._mode === 'down' && i > N - (d.type === 'tcp' ? 9 : 23)) v = -1;
+        if (d._mode === 'flaky' && (i % 37 === 5 || i % 37 === 6)) v = -1;
+        if (d._mode === 'slow') v = Math.round(d._base * (0.85 + Math.random() * .4));
+        h.push(v);
+      }
+      const last = h[h.length - 1], fails = h.slice().reverse().findIndex(v => v >= 0);
+      const status = d.paused ? 'paused' : last < 0 ? 'down' : (d.latencyWarnMs && last > d.latencyWarnMs) ? 'warn' : 'up';
+      state[d.id] = {status, h: d.paused ? h.slice(0, 80) : h, latency: last, since: t0 - (status === 'down' ? (d.type === 'tcp' ? 8 : 22) * 60000 : status === 'warn' ? 47 * 60000 : 864e5 * (1 + Math.random() * 5)),
+        lastCheck: t0 - 20000, checks: 12000, ups: 11950, fails: status === 'down' ? fails : 0,
+        message: status === 'down' ? (d.type === 'tcp' ? `Port ${d.port} timed out after 2000 ms` : 'No reply: TimedOut') : status === 'warn' ? `Slow: ${last} ms (limit ${d.latencyWarnMs} ms)` : d.type === 'http' ? 'HTTP 200 OK' : 'Reply received',
+        certDays: d.type === 'http' ? 63 : null};
+    });
+    this.data = {now: t0, version: '1.0.0', host: 'NOC-PC01', devices: list, task: {installed: true, nextRun: t0 + 40000},
+      state: {lastRun: t0 - 20000, lastDurationMs: 2300, checked: list.length - 1, devices: state},
+      config: {siteName:'Acme Logistics', intervalMinutes:1, failThreshold:2, repeatAlertMinutes:60, alertOnWarn:false, alertOnRecovery:true, certWarnDays:14, defaultTimeoutMs:2000, historyLength:120, maxParallel:32,
+        smtp:{enabled:true, server:'smtp.office365.com', port:587, useSsl:true, username:'netpulse@acme.com', hasPassword:true, from:'netpulse@acme.com', to:'it@acme.com'}, webhook:{enabled:false, url:''}, web:{port:8088, bindAll:false, username:'admin', authEnabled:false}}};
+    const ev = (name, from, to, minsAgo, message) => { const d = list.find(x => x.name === name); this.events.push({ts: t0 - minsAgo * 60000, id: d.id, name, from, to, message}); };
+    ev('Warehouse AP 3', 'up', 'down', 22, 'No reply: TimedOut'); ev('Dock Scanner Hub', 'up', 'down', 8, 'Port 9100 timed out after 2000 ms');
+    ev('Customer Portal', 'up', 'warn', 47, 'Slow: 452 ms (limit 350 ms)'); ev('Forklift Gateway', 'down', 'up', 95, 'Reply received'); ev('Forklift Gateway', 'up', 'down', 99, 'No reply: TimedOut');
+    ev('Backup NAS', 'up', 'paused', 300, 'Paused (maintenance)'); ev('WAN Uplink (ISP)', 'down', 'up', 1500, 'Reply received'); ev('WAN Uplink (ISP)', 'up', 'down', 1530, 'No reply: TimedOut');
+    this.events.sort((a, b) => b.ts - a.ts);
+  },
+  clone: o => JSON.parse(JSON.stringify(o)),
+  handle(method, path, body){
+    const D = this.data; D.now = Date.now();
+    const ok = x => Promise.resolve(Object.assign({ok:true}, x || {}));
+    if (path === '/api/status') { D.state.lastRun = Math.max(D.state.lastRun, Date.now() - 55000); if (D.task.nextRun < Date.now()) D.task.nextRun += 60000; return ok(this.clone(D)); }
+    if (path.startsWith('/api/events')) return ok({events: this.clone(this.events)});
+    if (path === '/api/devices' && method === 'POST') {
+      const i = D.devices.findIndex(x => x.id === body.id);
+      const dev = Object.assign({id: body.id || Math.random().toString(36).slice(2, 14), created: Date.now()}, body, {port: +body.port || 0, paused: !!body.paused});
+      if (dev.type === 'http' && !/^https?:\/\//.test(dev.host)) dev.host = 'http://' + dev.host;
+      if (i >= 0) D.devices[i] = dev; else { D.devices.push(dev); D.state.devices[dev.id] = {status:'unknown', h:[], since: Date.now()}; }
+      return ok({device: dev});
+    }
+    if (method === 'DELETE') { const id = decodeURIComponent(path.split('/').pop()); D.devices = D.devices.filter(x => x.id !== id); return ok(); }
+    if (path === '/api/devices/delete') { D.devices = D.devices.filter(x => !body.ids.includes(x.id)); return ok(); }
+    if (path === '/api/devices/update') { D.devices.forEach(x => { if (body.ids.includes(x.id)) { if ('paused' in body.set) x.paused = !!body.set.paused; if ('group' in body.set) x.group = body.set.group; } }); return ok(); }
+    if (path === '/api/devices/import') {
+      if (body.mode === 'replace') D.devices = [];
+      body.rows.forEach(r => { const id = Math.random().toString(36).slice(2, 14); D.devices.push(Object.assign({id, type:'ping', created: Date.now()}, r, {port: +r.port || 0, paused: /^(1|true|yes|y|on|x)$/i.test(r.paused || '')})); D.state.devices[id] = {status:'unknown', h:[], since: Date.now()}; });
+      return ok({added: body.rows.length, skipped: 0, errors: []});
+    }
+    if (path === '/api/settings') { ['siteName','intervalMinutes','failThreshold','repeatAlertMinutes','certWarnDays','defaultTimeoutMs','historyLength','maxParallel','alertOnWarn','alertOnRecovery'].forEach(k => { if (k in body) D.config[k] = body[k]; });
+      Object.assign(D.config.smtp, body.smtp); delete D.config.smtp.password; Object.assign(D.config.webhook, body.webhook); if (body.web && body.web.password) D.config.web.authEnabled = true; if (body.web && body.web.clearPassword) D.config.web.authEnabled = false; return ok({config: D.config}); }
+    if (path === '/api/test-alert') return Promise.reject(new Error('Demo mode: nothing is actually sent'));
+    if (path === '/api/run-now') {
+      Object.keys(D.state.devices).forEach(id => { const s = D.state.devices[id], dv = D.devices.find(x => x.id === id); if (!dv || dv.paused) return;
+        if (s.status === 'unknown') { s.status = 'up'; s.h = [Math.round(Math.random() * 20 + 1)]; s.latency = s.h[0]; s.message = 'Reply received'; s.since = Date.now(); return; }
+        const last = s.h[s.h.length - 1]; const v = last < 0 ? -1 : Math.max(0, Math.round((dv._base || 5) * (0.7 + Math.random() * .6))); s.h = s.h.concat([v]).slice(-120); s.latency = v; });
+      D.state.lastRun = Date.now(); D.task.nextRun = Date.now() + 60000; return ok({via:'demo'});
+    }
+    return Promise.reject(new Error('Not available in demo mode'));
+  }
+};
+
+/* ------------------------------------------------------------ boot */
+if (/[?&]demo\b/.test(location.search) || location.protocol === 'file:') { S.demo = true; Demo.init(); }
+refresh().then(loadEvents);
+setInterval(refresh, 10000);
+setInterval(loadEvents, 60000);
+setInterval(renderSweep, 1000);
+updateBulk();
+})();
+</script>
+</body>
+</html>
